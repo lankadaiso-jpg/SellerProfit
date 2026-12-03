@@ -28,7 +28,9 @@ jobs:
       - name: Extract project
         run: |
           unzip -o SellerProfit_Advanced_Release_Fixed.zip -d .
+          unzip -o lib.zip -d SellerProfit/
           test -f SellerProfit/pubspec.yaml
+          test -d SellerProfit/lib
 
       - name: Prepare Android project
         working-directory: SellerProfit
