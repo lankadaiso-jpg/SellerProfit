@@ -1,10 +1,12 @@
-
 name: Build SellerProfit APK
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -20,10 +22,15 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # Reuse Gradle distributions and dependency caches between workflow runs.
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Install Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
 
       - name: Extract project
         run: |
@@ -45,9 +52,20 @@ jobs:
           done
           grep -R "compileSdk" android
 
-      - name: Install packages
+      - name: Install packages (retry temporary network failures)
         working-directory: SellerProfit
-        run: flutter pub get
+        run: |
+          for attempt in 1 2 3; do
+            echo "flutter pub get attempt $attempt of 3"
+            if flutter pub get; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 20))
+            fi
+          done
+          echo "flutter pub get failed after 3 attempts"
+          exit 1
 
       - name: Set plugin Android API level
         working-directory: SellerProfit
@@ -60,13 +78,23 @@ jobs:
         working-directory: SellerProfit
         run: flutter test test/profit_calculator_test.dart
 
-      - name: Build APK
+      - name: Build APK (retry temporary network failures)
         working-directory: SellerProfit
-        run: flutter build apk --release
+        run: |
+          for attempt in 1 2 3; do
+            echo "Flutter release build attempt $attempt of 3"
+            if flutter build apk --release; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 30))
+            fi
+          done
+          echo "Flutter release build failed after 3 attempts"
+          exit 1
 
       - name: Save APK
         uses: actions/upload-artifact@v4
         with:
           name: SellerProfit-APK
           path: SellerProfit/build/app/outputs/flutter-apk/app-release.apk
-          
