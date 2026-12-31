@@ -67,6 +67,15 @@ jobs:
           echo "flutter pub get failed after 3 attempts"
           exit 1
 
+      - name: Add fingerprint support
+        working-directory: SellerProfit
+        run: |
+          flutter pub add local_auth:^2.3.0
+          find android -name MainActivity.kt -exec sed -i 's/FlutterActivity/FlutterFragmentActivity/g' {} +
+          sed -i 's#<application#<uses-permission android:name="android.permission.USE_BIOMETRIC"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+          grep -R "FlutterFragmentActivity" android/app/src/main
+          grep "USE_BIOMETRIC" android/app/src/main/AndroidManifest.xml
+
       - name: Set plugin Android API level
         working-directory: SellerProfit
         run: |
